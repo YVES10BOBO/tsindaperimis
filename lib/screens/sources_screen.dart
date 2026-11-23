@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_info.dart';
 import '../widgets/common.dart';
 
 /// "Inkomoko z'amategeko": links to the official sources (Police, Official
@@ -86,8 +87,8 @@ class SourcesScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    "Iyi app ni ubufasha bwo kwiga. Amategeko yemewe ni ayo kuri izi mbuga. "
-                    "Ujye ugenzura ibigezweho mbere yo gukora ikizamini nyacyo.",
+                    "${AppInfo.disclaimer}\n\n"
+                    "Ujye ugenzura ibigezweho kuri izi mbuga mbere yo gukora ikizamini nyacyo.",
                     style: TextStyle(color: AppColors.warningText, height: 1.4),
                   ),
                 ),

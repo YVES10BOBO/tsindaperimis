@@ -1,7 +1,7 @@
 name: amategeko_app
 description: "Genda Neza - app yo kwiga no kwitegura ikizamini cy'uruhushya rwo gutwara."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.2+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

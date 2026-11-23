@@ -286,6 +286,8 @@ class MoreScreen extends StatelessWidget {
                       Text(
                           'App yo kwiga amategeko y\'umuhanda no kwitegura ikizamini cy\'uruhushya rwo gutwara. '
                           'Ibirimo bigomba kugenzurwa n\'amabwiriza agezweho ya Polisi y\'u Rwanda.'),
+                      const SizedBox(height: 12),
+                      Text(AppInfo.disclaimer),
                     ],
                   ),
                 ),

@@ -313,6 +313,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 ),
                               ),
                             ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              AppInfo.disclaimerShort,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: Color(0xFFBFE3F7),
+                                  fontSize: 12,
+                                  height: 1.35),
+                            ),
                           ],
                         ),
                       ),
