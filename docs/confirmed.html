@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="rw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Imeri yemejwe | Genda Neza</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="logo" id="icon" aria-hidden="true">&#9989;</div>
+    <h1 id="title">Imeri yawe yemejwe!</h1>
+    <p class="sub">Genda Neza &middot; Iga. Witoze. Utsinde provisoire na permis.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="ok">
+    <h2>Subira muri app winjire</h2>
+    <ol>
+      <li>Fungura app <strong>Genda Neza</strong> kuri telefoni yawe.</li>
+      <li>Kanda <strong>Injira</strong>.</li>
+      <li>Andika imeri n'ijambobanga wakoresheje wiyandikisha.</li>
+    </ol>
+    <p>Ushobora gufunga uru rupapuro.</p>
+  </section>
+
+  <section class="card" id="failed" hidden>
+    <h2>Iyi link ntigikora</h2>
+    <p>Yarangije igihe cyangwa yamaze gukoreshwa.</p>
+    <p>Fungura app <strong>Genda Neza</strong> ugerageze <strong>Injira</strong>. Niba bikwanze, twandikire kuri <a href="mailto:yvesrutembeza@gmail.com">yvesrutembeza@gmail.com</a>.</p>
+  </section>
+
+  <section class="card english">
+    <h2>English</h2>
+    <p id="en">Your email is confirmed. Open the Genda Neza app and sign in.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>&copy; 2026 RUTEMBEZA Yves &middot; Genda Neza</p>
+  <p><a href="privacy.html">Politiki y'Ibanga</a></p>
+</footer>
+
+<script>
+  // Supabase adds the result after "#" (or "?"). Show the error state if the
+  // link failed, then remove everything from the address bar.
+  var result = location.hash + location.search;
+  if (result.indexOf('error') !== -1) {
+    document.getElementById('icon').innerHTML = '&#9888;&#65039;';
+    document.getElementById('title').textContent = 'Kwemeza ntibyakunze';
+    document.getElementById('ok').hidden = true;
+    document.getElementById('failed').hidden = false;
+    document.getElementById('en').textContent =
+      'This link has expired or was already used. Open the app and try to sign in.';
+    document.title = 'Kwemeza ntibyakunze | Genda Neza';
+  }
+  if (result) history.replaceState(null, '', location.pathname);
+</script>
+</body>
+</html>
