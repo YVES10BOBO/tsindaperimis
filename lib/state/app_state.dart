@@ -325,8 +325,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ijwi ry'igisubizo mu Myitozo (ntirikoreshwa mu Kizamini).
+  bool answerSoundOn = true;
+
+  void toggleAnswerSound() {
+    answerSoundOn = !answerSoundOn;
+    unawaited(ContentRepository.instance
+        .saveSetting('answer_sound', answerSoundOn ? 'on' : 'off'));
+    notifyListeners();
+  }
+
   void _restoreDaily() {
     final ContentRepository repo = ContentRepository.instance;
+    answerSoundOn = repo.setting('answer_sound') != 'off';
     dailyGoal = int.tryParse(repo.setting('daily_goal') ?? '') ?? 10;
     for (final String part in (repo.setting('daily_counts') ?? '').split(';')) {
       final List<String> kv = part.split(':');

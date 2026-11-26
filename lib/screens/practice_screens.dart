@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
@@ -5,6 +7,7 @@ import '../data/content_repository.dart';
 import '../data/exam_scope.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
+import '../widgets/answer_sounds.dart';
 import '../widgets/audio_button.dart';
 import '../widgets/celebration.dart';
 import '../widgets/common.dart';
@@ -289,11 +292,18 @@ class _PracticeQuizScreenState extends State<PracticeQuizScreen> {
   late List<int?> _answers;
   int _index = 0;
   bool _finished = false;
+  final AnswerSounds _sounds = AnswerSounds();
 
   @override
   void initState() {
     super.initState();
     _newSession();
+  }
+
+  @override
+  void dispose() {
+    _sounds.dispose();
+    super.dispose();
   }
 
   void _newSession() {
@@ -328,6 +338,7 @@ class _PracticeQuizScreenState extends State<PracticeQuizScreen> {
     setState(() => _answers[_index] = i);
     final AppState state = AppScope.of(context);
     state.recordAnswer(_q, ok);
+    if (state.answerSoundOn) unawaited(_sounds.play(correct: ok));
     if (state.consumeGoalReached()) {
       showGoalReachedMessage(context, state.streak);
     }
@@ -443,6 +454,20 @@ class _PracticeQuizScreenState extends State<PracticeQuizScreen> {
                     ),
                   ),
                   AudioButton(audioPath: _q.audioPath, label: 'ikibazo'),
+                  IconButton(
+                    tooltip: state.answerSoundOn
+                        ? "Funga ijwi ry'igisubizo"
+                        : "Fungura ijwi ry'igisubizo",
+                    icon: Icon(
+                        state.answerSoundOn
+                            ? Icons.volume_up
+                            : Icons.volume_off_outlined,
+                        color: state.answerSoundOn ? AppColors.primary : null),
+                    onPressed: () {
+                      if (state.answerSoundOn) _sounds.stop();
+                      state.toggleAnswerSound();
+                    },
+                  ),
                   IconButton(
                     tooltip: 'Bika ikibazo',
                     icon: Icon(

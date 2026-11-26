@@ -25,3 +25,4 @@ flutter:
   assets:
     - assets/images/road_signs/pdf/
     - assets/images/road_signs/pdf2/
+    - assets/sounds/
