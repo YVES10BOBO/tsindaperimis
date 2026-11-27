@@ -335,8 +335,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ingano y'inyandiko wahisemo; 1.0 ni isanzwe.
+  double textScale = 1.0;
+
+  void setTextScale(double scale) {
+    textScale = scale;
+    unawaited(ContentRepository.instance.saveSetting('text_scale', '$scale'));
+    notifyListeners();
+  }
+
   void _restoreDaily() {
     final ContentRepository repo = ContentRepository.instance;
+    textScale = (double.tryParse(repo.setting('text_scale') ?? '') ?? 1.0)
+        .clamp(0.9, 1.3);
     answerSoundOn = repo.setting('answer_sound') != 'off';
     dailyGoal = int.tryParse(repo.setting('daily_goal') ?? '') ?? 10;
     for (final String part in (repo.setting('daily_counts') ?? '').split(';')) {

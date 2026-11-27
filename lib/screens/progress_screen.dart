@@ -81,7 +81,10 @@ class ProgressScreen extends StatelessWidget {
             physics: NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.55,
+            // Taller tiles when the text is larger.
+            childAspectRatio: 1.55 /
+                (MediaQuery.textScalerOf(context).scale(14) / 14)
+                    .clamp(1.0, 1.6),
             children: <Widget>[
               StatTile(
                   value:

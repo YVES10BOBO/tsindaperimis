@@ -189,7 +189,10 @@ class HomeScreen extends StatelessWidget {
             physics: NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 0.78,
+            // Taller tiles when the text is larger.
+            childAspectRatio: 0.78 /
+                (MediaQuery.textScalerOf(context).scale(14) / 14)
+                    .clamp(1.0, 1.6),
             children: <Widget>[
               for (final LearnCategory c in repo.categories)
                 CategoryTile(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
 import '../data/models.dart';
+import 'pinch_text_size.dart';
 import 'road_sign.dart';
 
 /// The picture of a question or lesson. Photos use the whole width of the card
@@ -64,8 +65,10 @@ class QuestionPicture extends StatelessWidget {
     );
   }
 
-  void _open(BuildContext context) {
-    showDialog<void>(
+  Future<void> _open(BuildContext context) async {
+    // Here two fingers enlarge the picture, not the text.
+    PinchTextSize.paused++;
+    await showDialog<void>(
       context: context,
       builder: (BuildContext ctx) => Dialog.fullscreen(
         backgroundColor: Colors.white,
@@ -114,5 +117,6 @@ class QuestionPicture extends StatelessWidget {
         ),
       ),
     );
+    PinchTextSize.paused--;
   }
 }

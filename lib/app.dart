@@ -6,6 +6,7 @@ import 'core/app_theme.dart';
 import 'screens/main_shell.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_state.dart';
+import 'widgets/pinch_text_size.dart';
 
 class AmategekoApp extends StatefulWidget {
   const AmategekoApp({super.key});
@@ -66,6 +67,21 @@ class _AmategekoAppState extends State<AmategekoApp>
             title: AppInfo.name,
             debugShowCheckedModeBanner: false,
             theme: buildAppTheme(dark: dark),
+            // The learner's text size, on top of the phone's own setting.
+            builder: (BuildContext context, Widget? child) {
+              final MediaQueryData media = MediaQuery.of(context);
+              final double chosen = _state.textScale;
+              return MediaQuery(
+                data: chosen == 1.0
+                    ? media
+                    : media.copyWith(
+                        textScaler: TextScaler.linear(
+                            (media.textScaler.scale(14) / 14 * chosen)
+                                .clamp(0.8, 1.6))),
+                // Two fingers also change the text size.
+                child: PinchTextSize(state: _state, child: child!),
+              );
+            },
             home: _firstScreen,
           ),
         );

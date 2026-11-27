@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/daily_goal.dart';
 import '../widgets/question_picture.dart';
 import '../widgets/question_report.dart';
+import '../widgets/text_size.dart';
 
 /// Tab y'Imyitozo: guhitamo ibibazo umuntu ashaka kwitoza.
 class PracticeHomeScreen extends StatelessWidget {
@@ -454,6 +455,7 @@ class _PracticeQuizScreenState extends State<PracticeQuizScreen> {
                     ),
                   ),
                   AudioButton(audioPath: _q.audioPath, label: 'ikibazo'),
+                  const TextSizeButton(),
                   IconButton(
                     tooltip: state.answerSoundOn
                         ? "Funga ijwi ry'igisubizo"
