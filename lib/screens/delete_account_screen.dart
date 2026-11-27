@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_colors.dart';
+import '../core/auth_messages.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'welcome_screen.dart';
@@ -63,10 +64,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       );
     } on AuthException catch (error) {
       if (mounted) {
-        setState(() => _error =
-            error.code == 'invalid_credentials' || error.statusCode == '400'
-                ? 'Ijambo ry\'ibanga si ryo.'
-                : error.message);
+        setState(() => _error = error.code == 'invalid_credentials'
+            ? 'Ijambo ry\'ibanga si ryo.'
+            : authMessage(error));
       }
     } on PostgrestException catch (error) {
       if (mounted) {

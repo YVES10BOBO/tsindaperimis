@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import '../widgets/common.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_colors.dart';
+import '../core/auth_messages.dart';
+import '../core/email_typo.dart';
 import '../state/app_state.dart';
 import '../widgets/road_scene.dart';
 import '../widgets/sign_backdrop.dart';
@@ -33,6 +36,15 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   bool _loading = false;
   bool _awaitingEmailConfirmation = false;
   String? _error;
+
+  /// Sign-in was refused because the email is not confirmed yet.
+  bool _needsConfirmation = false;
+
+  /// Seconds before the confirmation email can be asked for again.
+  int _resendWait = 0;
+  Timer? _resendTimer;
+  bool _resending = false;
+  String? _resendNote;
 
   late final AnimationController _intro = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 900));
@@ -62,8 +74,79 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _resendTimer?.cancel();
     super.dispose();
   }
+
+  void _startResendWait() {
+    _resendTimer?.cancel();
+    setState(() => _resendWait = 60);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted || _resendWait <= 1) t.cancel();
+      if (mounted) setState(() => _resendWait--);
+    });
+  }
+
+  Future<void> _resendConfirmation() async {
+    if (_resending || _resendWait > 0) return;
+    setState(() {
+      _resending = true;
+      _resendNote = null;
+    });
+    try {
+      await Supabase.instance.client.auth.resend(
+          type: OtpType.signup, email: _email.text.trim().toLowerCase());
+      if (!mounted) return;
+      setState(() => _resendNote = 'Imeri yoherejwe. Reba inbox na spam.');
+      _startResendWait();
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _resendNote = authMessage(error));
+    } catch (_) {
+      if (mounted) setState(() => _resendNote = kNoInternetMessage);
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  /// Back to the form, keeping what was typed, to correct the address.
+  void _changeEmail() {
+    _resendTimer?.cancel();
+    setState(() {
+      _awaitingEmailConfirmation = false;
+      _resendWait = 0;
+      _resendNote = null;
+      _error = null;
+    });
+  }
+
+  void _continueAsGuest() {
+    AppScope.of(context).continueAsGuest();
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => MainShell()),
+      (Route<dynamic> route) => false,
+    );
+  }
+
+  Widget _resendBlock() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          PressScale(
+              child: OutlinedButton.icon(
+            onPressed:
+                _resending || _resendWait > 0 ? null : _resendConfirmation,
+            icon: const Icon(Icons.forward_to_inbox_outlined, size: 20),
+            label: Text(_resendWait > 0
+                ? 'Ongera wohereze ($_resendWait)'
+                : 'Ongera wohereze imeri'),
+          )),
+          if (_resendNote != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(_resendNote!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.bodyText, fontSize: 13)),
+          ],
+        ],
+      );
 
   Future<void> _submit() async {
     if (_loading ||
@@ -75,6 +158,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     setState(() {
       _loading = true;
       _error = null;
+      _needsConfirmation = false;
+      _resendNote = null;
     });
     try {
       final auth = Supabase.instance.client.auth;
@@ -85,7 +170,18 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           password: _password.text,
           data: {'full_name': _name.text.trim()},
         );
+        // With email confirmation on, Supabase answers an already registered
+        // email with a user that has no identities, and sends nothing.
+        if (result.session == null &&
+            (result.user?.identities?.isEmpty ?? false)) {
+          setState(() {
+            _error = kEmailTakenMessage;
+            _loading = false;
+          });
+          return;
+        }
         if (result.session == null) {
+          _startResendWait();
           setState(() {
             _awaitingEmailConfirmation = true;
             _loading = false;
@@ -104,7 +200,13 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
         (Route<dynamic> route) => false,
       );
     } on AuthException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = authMessage(error);
+          _needsConfirmation = error.code == 'email_not_confirmed' ||
+              error.message.toLowerCase().contains('email not confirmed');
+        });
+      }
     } catch (error) {
       if (mounted) {
         // "Not initialized" means the app was built without the Supabase
@@ -215,6 +317,25 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
             return null;
           },
         ),
+        // "Did you mean @gmail.com?" for common misspellings; never blocks.
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _email,
+          builder: (BuildContext context, TextEditingValue value, _) {
+            final String? better = suggestEmail(value.text);
+            if (better == null) return const SizedBox.shrink();
+            return Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _email.value = TextEditingValue(
+                  text: better,
+                  selection: TextSelection.collapsed(offset: better.length),
+                ),
+                icon: const Icon(Icons.lightbulb_outline, size: 18),
+                label: Text('Wari ushatse kwandika $better?'),
+              ),
+            );
+          },
+        ),
         const SizedBox(height: 16),
         _label('Ijambo ry\'ibanga'),
         TextFormField(
@@ -226,7 +347,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           ],
           onFieldSubmitted: (_) => _submit(),
           decoration: _decoration(
-            hint: 'Nibura inyuguti 6',
+            hint: reg ? "Inyuguti 8, harimo n'umubare" : 'Ijambo ry\'ibanga',
             icon: Icons.lock_outline,
             suffix: IconButton(
               tooltip: _hidePassword ? 'Erekana' : 'Hisha',
@@ -239,8 +360,11 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               onPressed: () => setState(() => _hidePassword = !_hidePassword),
             ),
           ),
-          validator: (String? v) =>
-              (v == null || v.length < 6) ? 'Nibura inyuguti 6' : null,
+          // New accounts need a strong password; older ones still sign in.
+          validator: reg
+              ? validateNewPassword
+              : (String? v) =>
+                  (v == null || v.isEmpty) ? 'Andika ijambo ry\'ibanga' : null,
         ),
         if (!reg)
           Align(
@@ -280,6 +404,10 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
             ),
           ),
           const SizedBox(height: 12),
+          if (_needsConfirmation) ...<Widget>[
+            _resendBlock(),
+            const SizedBox(height: 12),
+          ],
         ],
         PressScale(
             child: ElevatedButton(
@@ -338,6 +466,13 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               ? 'Usanzwe ufite konti? Injira'
               : 'Nta konti ufite? Iyandikishe'),
         )),
+        if (!reg)
+          PressScale(
+              child: TextButton.icon(
+            onPressed: _loading ? null : _continueAsGuest,
+            icon: const Icon(Icons.person_outline, size: 20),
+            label: const Text('Komeza utiyandikishije'),
+          )),
       ],
     );
   }
@@ -373,6 +508,15 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 builder: (_) => const AuthScreen(isRegister: false)),
           ),
           child: const Text('Nemeje email, injira'),
+        )),
+        const SizedBox(height: 10),
+        _resendBlock(),
+        const SizedBox(height: 4),
+        PressScale(
+            child: TextButton.icon(
+          onPressed: _changeEmail,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('Si yo? Hindura imeri'),
         )),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_colors.dart';
+import '../core/auth_messages.dart';
 import '../data/content_repository.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -123,7 +124,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             const SnackBar(content: Text('Umwirondoro wawe wabitswe.')));
       navigator.pop();
     } on AuthException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = authMessage(error));
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Ntibyashobotse kubika. Reba internet.');

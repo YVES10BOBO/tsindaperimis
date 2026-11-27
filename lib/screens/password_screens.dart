@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_colors.dart';
+import '../core/auth_messages.dart';
 import '../widgets/common.dart';
 import 'auth_screen.dart';
 
@@ -29,12 +30,7 @@ String? validateNewPassword(String? v) {
 }
 
 /// Ubutumwa bwumvikana iyo Supabase yanze ijambo ry'ibanga rishya.
-String passwordUpdateError(AuthException error) => switch (error.code) {
-      'same_password' => 'Rigomba gutandukana n\'irya mbere.',
-      'weak_password' => 'Ijambo ry\'ibanga rishya ntirikomeye bihagije.',
-      'reauthentication_needed' => 'Ongera winjire, hanyuma wongere ugerageze.',
-      _ => error.message,
-    };
+String passwordUpdateError(AuthException error) => authMessage(error);
 
 /// Umutwe uri hejuru ya buri paji y'ijambo ry'ibanga.
 class _Header extends StatelessWidget {
@@ -179,7 +175,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         MaterialPageRoute<void>(builder: (_) => OtpScreen(email: email)),
       );
     } on AuthException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = authMessage(error));
     } catch (_) {
       if (mounted) setState(() => _error = 'Ntibyashobotse kohereza email.');
     } finally {
@@ -318,7 +314,7 @@ class _OtpScreenState extends State<OtpScreen> {
         showComingSoon(context, 'Kode nshya yoherejwe kuri ${widget.email}');
       }
     } on AuthException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = authMessage(error));
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Ntibyashobotse kohereza kode. Reba internet.');
@@ -351,9 +347,7 @@ class _OtpScreenState extends State<OtpScreen> {
       if (mounted) {
         setState(() {
           _code.clear();
-          _error = error.code == 'otp_expired'
-              ? 'Kode si yo cyangwa yararangiye. Ongera uyandike cyangwa usabe indi.'
-              : error.message;
+          _error = authMessage(error);
         });
       }
     } catch (_) {
@@ -703,9 +697,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       navigator.pop();
     } on AuthException catch (error) {
       if (mounted) {
-        setState(() => _error = currentPasswordChecked
-            ? passwordUpdateError(error)
-            : 'Ijambo ry\'ibanga usanganywe si ryo.');
+        setState(() => _error =
+            !currentPasswordChecked && error.code == 'invalid_credentials'
+                ? 'Ijambo ry\'ibanga usanganywe si ryo.'
+                : passwordUpdateError(error));
       }
     } catch (_) {
       if (mounted) {
