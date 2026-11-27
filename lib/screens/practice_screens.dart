@@ -12,8 +12,8 @@ import '../widgets/audio_button.dart';
 import '../widgets/celebration.dart';
 import '../widgets/common.dart';
 import '../widgets/daily_goal.dart';
+import '../widgets/question_picture.dart';
 import '../widgets/question_report.dart';
-import '../widgets/road_sign.dart';
 
 /// Tab y'Imyitozo: guhitamo ibibazo umuntu ashaka kwitoza.
 class PracticeHomeScreen extends StatelessWidget {
@@ -484,12 +484,11 @@ class _PracticeQuizScreenState extends State<PracticeQuizScreen> {
                 children: <Widget>[
                   if (_q.sign != null || _q.imagePath != null) ...<Widget>[
                     AppCard(
-                      child: Center(
-                          child: RoadSignVisual(
-                              type: _q.sign,
-                              imagePath: _q.imagePath,
-                              size: 120,
-                              label: _q.signLabel)),
+                      child: QuestionPicture(
+                          type: _q.sign,
+                          imagePath: _q.imagePath,
+                          signSize: 120,
+                          label: _q.signLabel),
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -833,12 +832,12 @@ class _PracticeReviewScreenState extends State<PracticeReviewScreen> {
                             const SizedBox(height: 8),
                             if (q.sign != null ||
                                 q.imagePath != null) ...<Widget>[
-                              Center(
-                                  child: RoadSignVisual(
-                                      type: q.sign,
-                                      imagePath: q.imagePath,
-                                      size: 80,
-                                      label: q.signLabel)),
+                              QuestionPicture(
+                                  type: q.sign,
+                                  imagePath: q.imagePath,
+                                  signSize: 80,
+                                  photoHeight: 150,
+                                  label: q.signLabel),
                               const SizedBox(height: 10),
                             ],
                             Text(q.text,

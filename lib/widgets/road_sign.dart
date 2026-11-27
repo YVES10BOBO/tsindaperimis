@@ -12,12 +12,16 @@ class RoadSignVisual extends StatelessWidget {
     this.type,
     this.imagePath,
     this.size = 96,
+    this.width,
     this.label,
   });
 
   final SignType? type;
   final String? imagePath;
   final double size;
+
+  /// Width of a photo when it differs from [size] (its height).
+  final double? width;
   final String? label;
 
   @override
@@ -29,7 +33,7 @@ class RoadSignVisual extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Image.asset(
             path,
-            width: size,
+            width: width ?? size,
             height: size,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => _fallback(),
@@ -48,7 +52,7 @@ class RoadSignVisual extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Image.network(
             url,
-            width: size,
+            width: width ?? size,
             height: size,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => _fallback(),

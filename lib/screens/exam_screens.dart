@@ -10,8 +10,8 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import '../widgets/celebration.dart';
 import '../widgets/common.dart';
+import '../widgets/question_picture.dart';
 import '../widgets/question_report.dart';
-import '../widgets/road_sign.dart';
 import '../widgets/sign_backdrop.dart';
 
 String formatDuration(Duration d) {
@@ -382,6 +382,12 @@ class _ExamScreenState extends State<ExamScreen> {
     final AppState appState = AppScope.of(context);
     appState.addExamResult(result);
     appState.consumeGoalReached();
+    // Close an open picture, dialog or sheet first, so that the result replaces
+    // the exam itself when the time runs out.
+    final ModalRoute<Object?>? examRoute = ModalRoute.of(context);
+    if (examRoute != null) {
+      Navigator.of(context).popUntil((Route<dynamic> r) => r == examRoute);
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => ExamResultScreen(result: result)),
     );
@@ -570,12 +576,11 @@ class _ExamScreenState extends State<ExamScreen> {
                 children: <Widget>[
                   if (q.sign != null || q.imagePath != null) ...<Widget>[
                     AppCard(
-                        child: Center(
-                            child: RoadSignVisual(
-                                type: q.sign,
-                                imagePath: q.imagePath,
-                                size: 112,
-                                label: q.signLabel))),
+                        child: QuestionPicture(
+                            type: q.sign,
+                            imagePath: q.imagePath,
+                            signSize: 112,
+                            label: q.signLabel)),
                     SizedBox(height: 16),
                   ],
                   Text(q.text,
@@ -1246,10 +1251,11 @@ class ExamReviewScreen extends StatelessWidget {
                     style: TextStyle(color: AppColors.muted, fontSize: 13)),
                 SizedBox(height: 6),
                 if (q.sign != null || q.imagePath != null) ...<Widget>[
-                  RoadSignVisual(
+                  QuestionPicture(
                       type: q.sign,
                       imagePath: q.imagePath,
-                      size: 72,
+                      signSize: 72,
+                      photoHeight: 150,
                       label: q.signLabel),
                   SizedBox(height: 8),
                 ],

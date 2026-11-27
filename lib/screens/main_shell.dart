@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../core/app_colors.dart';
+import '../widgets/road_nav_bar.dart';
 import 'exam_screens.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
@@ -31,43 +31,17 @@ class _MainShellState extends State<MainShell> {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: tabs),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _index,
-          onTap: _openTab,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: AppColors.surface,
-          elevation: 0,
-          selectedItemColor: AppColors.primary,
-          unselectedItemColor: AppColors.muted,
-          selectedFontSize: 12,
-          unselectedFontSize: 12,
-          items: <BottomNavigationBarItem>[
-            BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home),
-                label: 'Ahabanza'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.edit_note_outlined),
-                activeIcon: Icon(Icons.edit_note),
-                label: 'Imyitozo'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.assignment_outlined),
-                activeIcon: Icon(Icons.assignment),
-                label: 'Ikizamini'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.insights_outlined),
-                activeIcon: Icon(Icons.insights),
-                label: 'Iterambere'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.menu),
-                activeIcon: Icon(Icons.menu_open),
-                label: 'Ibindi'),
-          ],
-        ),
+      bottomNavigationBar: RoadNavBar(
+        currentIndex: _index,
+        onTap: _openTab,
+        items: const <RoadNavItem>[
+          RoadNavItem('Ahabanza', Icons.home_outlined, Icons.home),
+          RoadNavItem('Imyitozo', Icons.edit_note_outlined, Icons.edit_note),
+          RoadNavItem(
+              'Ikizamini', Icons.assignment_outlined, Icons.assignment),
+          RoadNavItem('Iterambere', Icons.insights_outlined, Icons.insights),
+          RoadNavItem('Ibindi', Icons.menu, Icons.menu_open),
+        ],
       ),
     );
   }

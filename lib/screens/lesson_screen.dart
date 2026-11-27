@@ -7,7 +7,7 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import '../widgets/audio_button.dart';
 import '../widgets/common.dart';
-import '../widgets/road_sign.dart';
+import '../widgets/question_picture.dart';
 import 'completion_screen.dart';
 
 class LessonScreen extends StatelessWidget {
@@ -65,12 +65,11 @@ class LessonScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     if (s.sign != null || s.imagePath != null) ...<Widget>[
-                      Center(
-                          child: RoadSignVisual(
-                              type: s.sign,
-                              imagePath: s.imagePath,
-                              size: 104,
-                              label: s.signLabel)),
+                      QuestionPicture(
+                          type: s.sign,
+                          imagePath: s.imagePath,
+                          signSize: 104,
+                          label: s.signLabel),
                       SizedBox(height: 14),
                     ],
                     Text(s.heading,
