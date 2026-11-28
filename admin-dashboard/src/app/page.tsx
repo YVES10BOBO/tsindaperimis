@@ -74,6 +74,8 @@ export default function Home() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [announcementsError, setAnnouncementsError] = useState<string | null>(null);
   const [announcementForm, setAnnouncementForm] = useState(emptyAnnouncement);
+  // Off every time the form opens, so editing a message never sends it again by accident.
+  const [sendPush, setSendPush] = useState(false);
   const [reports, setReports] = useState<QuestionReport[]>([]);
   const [reportsError, setReportsError] = useState<string | null>(null);
   const [reportStatus, setReportStatus] = useState<'new' | 'resolved' | 'all'>('new');
@@ -404,13 +406,17 @@ export default function Home() {
     await loadData();
   };
 
-  const showAnnouncement = (form: ReturnType<typeof emptyAnnouncement>) => { setAnnouncementForm(form); setFormSnapshot(JSON.stringify(form)); setUploadedPaths([]); setDrawer('announcement'); };
+  const showAnnouncement = (form: ReturnType<typeof emptyAnnouncement>) => { setSendPush(false); setAnnouncementForm(form); setFormSnapshot(JSON.stringify(form)); setUploadedPaths([]); setDrawer('announcement'); };
   const openAnnouncement = (item?: Announcement) => showAnnouncement(item
     ? { id: item.id, title: item.title, body: item.body, icon: item.icon, published: item.published, expires_at: item.expires_at ? toDateInput(item.expires_at) : '' }
     : emptyAnnouncement());
 
   const saveAnnouncement = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setNotice(null);
+    event.preventDefault();
+    const push = sendPush && announcementForm.published;
+    // A push message cannot be taken back once it reaches the phones.
+    if (push && !(await askConfirm({ title: 'Wohereze kuri telefoni?', message: <>“{announcementForm.title.trim()}” buragera ako kanya ku bakoresha bose bafunguye ubutumwa. Ntibushobora kugarurwa.</>, confirmLabel: 'Ohereza', tone: 'warning' }))) return;
+    setBusy(true); setNotice(null);
     try {
       const db = requireClient();
       // A chosen end date stays visible until the end of that local day.
@@ -419,8 +425,23 @@ export default function Home() {
         ? await db.from('notifications').update(row).eq('id', announcementForm.id)
         : await db.from('notifications').insert(row);
       if (result.error) throw result.error;
+      let pushError = '';
+      if (push) {
+        try {
+          const response = await fetch('/api/admin/push', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: row.title, body: row.body }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) pushError = data.error ?? `Ikosa ${response.status}`;
+        } catch (error) { pushError = error instanceof Error ? error.message : String(error); }
+      }
       setAnnouncementForm(emptyAnnouncement()); setDrawer(null);
-      setNotice({ kind: 'success', text: row.published ? 'Ubutumwa bwabitswe kandi bwatangajwe.' : 'Ubutumwa bwabitswe nka draft.' });
+      // The message is saved even when the push fails, and the admin is told both.
+      setNotice(pushError
+        ? { kind: 'error', text: `Ubutumwa bwabitswe muri app, ariko ntibwoherejwe kuri telefoni: ${pushError}` }
+        : { kind: 'success', text: push ? 'Ubutumwa bwatangajwe kandi bwoherejwe kuri telefoni.' : row.published ? 'Ubutumwa bwabitswe kandi bwatangajwe.' : 'Ubutumwa bwabitswe nka draft.' });
       await loadData();
     } catch (error) { sayError(error); }
     finally { setBusy(false); }
@@ -726,7 +747,7 @@ export default function Home() {
         <fieldset className="cm-icon-picker"><legend>Ubwoko</legend>{announcementIcons.map(choice => <label key={choice.key} className={`cm-icon-choice ${announcementForm.icon === choice.key ? 'active' : ''}`}><input type="radio" name="announcement-icon" value={choice.key} checked={announcementForm.icon === choice.key} onChange={() => setAnnouncementForm({ ...announcementForm, icon: choice.key })} /><Icon name={choice.icon} /><span>{choice.label}</span></label>)}</fieldset>
         <label className="cm-field">Itariki birangiriraho (si ngombwa)<input type="date" value={announcementForm.expires_at} onChange={e => setAnnouncementForm({ ...announcementForm, expires_at: e.target.value })} /><span className="cm-hint">Nyuma y’iyi tariki, ubutumwa ntibuzongera kugaragara muri app.</span>{announcementForm.expires_at && announcementForm.expires_at < toDateInput(new Date().toISOString()) && <span className="cm-warn-text">Iyi tariki yararenze: ubu butumwa ntibuzagaragara.</span>}</label>
         <div className="cm-field"><span>Uko buzagaragara muri app</span><div className="cm-phone-preview"><span className="cm-preview-icon"><Icon name={announcementIcons.find(choice => choice.key === announcementForm.icon)?.icon ?? 'info'} /></span><div><strong>{announcementForm.title.trim() || 'Umutwe w’ubutumwa'}</strong><p>{announcementForm.body.trim() || 'Ubutumwa buzagaragara hano.'}</p><small>Uyu munsi</small></div></div></div>
-        <div className="cm-checks"><label className="cm-check"><input type="checkbox" checked={announcementForm.published} onChange={e => setAnnouncementForm({ ...announcementForm, published: e.target.checked })} /> Tangaza: abakoresha ba app babubone</label></div>
+        <div className="cm-checks"><label className="cm-check"><input type="checkbox" checked={announcementForm.published} onChange={e => setAnnouncementForm({ ...announcementForm, published: e.target.checked })} /> Tangaza: abakoresha ba app babubone</label><label className="cm-check"><input type="checkbox" checked={sendPush && announcementForm.published} disabled={!announcementForm.published} onChange={e => setSendPush(e.target.checked)} /> Ohereza no kuri telefoni (push notification)</label></div>
       </Drawer>}
 
       {drawer === 'lesson' && <Drawer wide eyebrow="UMWANDITSI W’AMASOMO" title={lessonForm.id ? 'Hindura isomo' : 'Isomo rishya'} onClose={closeDrawer} onSubmit={saveLesson} footer={<><button type="button" className="secondary" onClick={closeDrawer}>Reka</button><button className="primary" disabled={busy}>{busy ? 'Birabikwa...' : 'Bika isomo'}</button></>}>

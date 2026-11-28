@@ -91,6 +91,37 @@ void main() {
     }
   });
 
+  test('"A Na B" written with capitals stays last and is remapped', () {
+    final Question q = _q(<String>['One', 'Two', "A Na B Ni Ibisubizo By'ukuri", 'Four'], 1);
+    for (int seed = 0; seed < 100; seed++) {
+      final Question s = q.shuffled(Random(seed));
+      final String a = String.fromCharCode(65 + s.options.indexOf('One'));
+      final String b = String.fromCharCode(65 + s.options.indexOf('Two'));
+      final List<String> named = <String>[a, b]..sort();
+      expect(s.options.last, "${named[0]} na ${named[1]} Ni Ibisubizo By'ukuri",
+          reason: '$seed ${s.options}');
+    }
+  });
+
+  test('"all of the above" and "none" wordings are never moved to the top', () {
+    for (final String anchored in <String>[
+      "Byose ni ibisubizo by'ukuri",
+      "byose ni ibisubizo by'ukuri",
+      "Nta n'imwe",
+      'Nta n’umwe',
+    ]) {
+      final Question q = _q(<String>['Alpha', 'Bravo', anchored], 0);
+      for (int seed = 0; seed < 60; seed++) {
+        expect(q.shuffled(Random(seed)).options.last, anchored);
+      }
+    }
+    // An ordinary sentence with these words is still shuffled.
+    final Question q = _q(<String>['Ku binyabiziga byose', 'Bravo', 'Charlie'], 0);
+    expect(
+        <int>{for (int s = 0; s < 60; s++) q.shuffled(Random(s)).options.indexOf('Ku binyabiziga byose')},
+        <int>{0, 1, 2});
+  });
+
   test('a question with missing options never crashes the shuffle', () {
     // Only two options arrived, but the combo answer mentions letters C and D.
     final Question q = _q(<String>['Alpha', "b na d ni ibisubizo by'ukuri"], 1);

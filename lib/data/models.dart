@@ -89,13 +89,15 @@ class LessonSection {
   final String? imagePath;
 }
 
-/// An option that starts with letters, e.g. "a na b ni ibisubizo by'ukuri".
-final RegExp _comboOption =
-    RegExp(r'^\s*([A-Da-d](?:\s*(?:,|na|&)\s*[A-Da-d])+)(?![A-Za-z])');
+/// An option that starts with letters, e.g. "a na b ni ibisubizo by'ukuri",
+/// also written "A Na B".
+final RegExp _comboOption = RegExp(
+    r'^\s*([A-Da-d](?:\s*(?:,|na|&)\s*[A-Da-d])+)(?![A-Za-z])',
+    caseSensitive: false);
 
 /// "All of the above" / "none of the above" options.
 final RegExp _positionOption = RegExp(
-  r"(ibisubizo byose|ibyo byose|byose (?:nibyo|ni byo|ni ukuri)|nta gisubizo|nta ?na ?kimwe|nta kimwe)",
+  r"(ibisubizo byose|ibyo byose|byose (?:nibyo|ni byo|ni ukuri|ni ibisubizo)|nta gisubizo|nta ?na ?kimwe|nta kimwe|nta n['’] ?(?:imwe|umwe))",
   caseSensitive: false,
 );
 

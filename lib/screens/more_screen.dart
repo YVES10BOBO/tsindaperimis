@@ -491,6 +491,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   /// while it stays open.
   final Set<String> _fresh = <String>{};
 
+  static const String _all = 'all';
+  static const String _new = 'fresh';
+  String _filter = _all;
+  final TextEditingController _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// The kinds of messages the dashboard can send (`notifications.icon`).
+  static const Map<String, String> _kinds = <String, String>{
+    'info': 'Amakuru',
+    'new': 'Ibishya',
+    'tip': 'Inama',
+    'reminder': 'Urwibutso',
+    'warning': 'Iburira',
+    'exam': 'Ikizamini',
+  };
+
+  static String _kindOf(AppNotification n) =>
+      _kinds.containsKey(n.iconKey) ? n.iconKey : 'info';
+
   @override
   void initState() {
     super.initState();
@@ -515,13 +539,87 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _markSeen();
   }
 
+  /// Removes messages from this phone, with a way back.
+  void _delete(List<AppNotification> removed) {
+    final AppState state = AppScope.of(context);
+    final List<String> ids =
+        removed.map((AppNotification n) => n.id).toList();
+    state.hideMessages(ids);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(ids.length == 1
+            ? 'Ubutumwa bwasibwe'
+            : 'Ubutumwa ${ids.length} bwasibwe'),
+        action: SnackBarAction(
+            label: 'Garura', onPressed: () => state.restoreMessages(ids)),
+        duration: const Duration(seconds: 4),
+        persist: false,
+      ));
+  }
+
+  Future<void> _deleteShown(List<AppNotification> shown) async {
+    final bool? yes = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('Gusiba ubutumwa?'),
+        content: Text(shown.length == 1
+            ? 'Ubu butumwa burasibwa kuri iyi telefoni.'
+            : 'Ubutumwa ${shown.length} burasibwa kuri iyi telefoni.'),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Reka')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Siba', style: TextStyle(color: AppColors.error))),
+        ],
+      ),
+    );
+    if (yes == true && mounted) _delete(shown);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppState state = AppScope.of(context);
     final List<AppNotification> items =
-        ContentRepository.instance.notifications;
+        state.visibleMessages(ContentRepository.instance.notifications);
+
+    // Only filters that would show something are offered.
+    final Map<String, String> filters = <String, String>{
+      _all: 'Byose',
+      if (items.any((AppNotification n) => _fresh.contains(n.id)))
+        _new: 'Ibitarasomwa',
+      if (items.map(_kindOf).toSet().length > 1)
+        for (final MapEntry<String, String> k in _kinds.entries)
+          if (items.any((AppNotification n) => _kindOf(n) == k.key))
+            k.key: k.value,
+    };
+    final String filter = filters.containsKey(_filter) ? _filter : _all;
+    final String query = _search.text.trim().toLowerCase();
+    final List<AppNotification> shown = items
+        .where((AppNotification n) => switch (filter) {
+              _all => true,
+              _new => _fresh.contains(n.id),
+              _ => _kindOf(n) == filter,
+            })
+        .where((AppNotification n) =>
+            query.isEmpty || '${n.title} ${n.body}'.toLowerCase().contains(query))
+        .toList();
+
     return Scaffold(
-      appBar: AppBar(title: Text('Ubutumwa')),
-      bottomNavigationBar: AppScope.of(context).pushOn
+      appBar: AppBar(
+        title: Text('Ubutumwa'),
+        actions: <Widget>[
+          if (shown.isNotEmpty)
+            IconButton(
+              tooltip: 'Siba ubugaragara',
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: () => _deleteShown(shown),
+            ),
+        ],
+      ),
+      bottomNavigationBar: state.pushOn
           ? null
           : SafeArea(
               child: Padding(
@@ -533,22 +631,71 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               ),
             ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: items.isEmpty
-            ? ListView(
-                physics: AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(top: 80),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (items.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Shakisha ubutumwa...',
+                  prefixIcon: const Icon(Icons.search),
+                  isDense: true,
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Siba ibyo washakaga',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(_search.clear),
+                        ),
+                ),
+              ),
+            ),
+          if (filters.length > 1)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+              child: Row(
                 children: <Widget>[
-                  EmptyState(
-                    icon: Icons.notifications_none,
-                    title: 'Nta butumwa buhari',
-                    message:
-                        'Ubutumwa bushya buzagaragara hano. Kurura hasi kugira ngo urebe ubushya.',
-                  ),
+                  for (final MapEntry<String, String> f in filters.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(f.value),
+                        selected: f.key == filter,
+                        onSelected: (_) => setState(() => _filter = f.key),
+                      ),
+                    ),
                 ],
-              )
-            : _buildList(items),
+              ),
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: shown.isEmpty
+                  ? ListView(
+                      physics: AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.only(top: 80),
+                      children: <Widget>[
+                        EmptyState(
+                          icon: Icons.notifications_none,
+                          title: query.isEmpty
+                              ? 'Nta butumwa buhari'
+                              : 'Nta butumwa buhuye',
+                          message: query.isEmpty
+                              ? 'Ubutumwa bushya buzagaragara hano. Kurura hasi kugira ngo urebe ubushya.'
+                              : 'Gerageza irindi jambo.',
+                        ),
+                      ],
+                    )
+                  : _buildList(shown),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -561,56 +708,80 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       separatorBuilder: (_, __) => SizedBox(height: 10),
       itemBuilder: (BuildContext context, int i) {
         final AppNotification n = items[i];
-        return AppCard(
-          radius: 14,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              IconBadge(
-                  icon: n.icon,
-                  color: AppColors.primary,
-                  background: AppColors.primarySoft,
-                  size: 40),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(n.title,
-                              style: TextStyle(
-                                  fontWeight: _fresh.contains(n.id)
-                                      ? FontWeight.w900
-                                      : FontWeight.w700)),
-                        ),
-                        if (_fresh.contains(n.id))
-                          Container(
-                            width: 10,
-                            height: 10,
-                            margin: const EdgeInsets.only(left: 8),
-                            decoration: BoxDecoration(
-                                color: AppColors.error, shape: BoxShape.circle),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: 2),
-                    Text(n.body,
-                        style: TextStyle(color: AppColors.muted, height: 1.4)),
-                    if (n.when.isNotEmpty) ...<Widget>[
-                      SizedBox(height: 4),
-                      Text(n.when,
-                          style:
-                              TextStyle(color: AppColors.muted, fontSize: 12)),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+        // Swipe a message away, or use its delete button.
+        return Dismissible(
+          key: ValueKey<String>(n.id),
+          onDismissed: (_) => _delete(<AppNotification>[n]),
+          background: _swipeBackground(Alignment.centerLeft),
+          secondaryBackground: _swipeBackground(Alignment.centerRight),
+          child: _card(n),
         );
       },
+    );
+  }
+
+  Widget _swipeBackground(Alignment side) => Container(
+        alignment: side,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        decoration: BoxDecoration(
+            color: AppColors.error, borderRadius: BorderRadius.circular(14)),
+        child: const Icon(Icons.delete_outline, color: Colors.white),
+      );
+
+  Widget _card(AppNotification n) {
+    return AppCard(
+      radius: 14,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          IconBadge(
+              icon: n.icon,
+              color: AppColors.primary,
+              background: AppColors.primarySoft,
+              size: 40),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(n.title,
+                          style: TextStyle(
+                              fontWeight: _fresh.contains(n.id)
+                                  ? FontWeight.w900
+                                  : FontWeight.w700)),
+                    ),
+                    if (_fresh.contains(n.id))
+                      Container(
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.only(left: 8),
+                        decoration: BoxDecoration(
+                            color: AppColors.error, shape: BoxShape.circle),
+                      ),
+                  ],
+                ),
+                SizedBox(height: 2),
+                Text(n.body,
+                    style: TextStyle(color: AppColors.muted, height: 1.4)),
+                if (n.when.isNotEmpty) ...<Widget>[
+                  SizedBox(height: 4),
+                  Text(n.when,
+                      style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Siba',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.delete_outline, color: AppColors.muted),
+            onPressed: () => _delete(<AppNotification>[n]),
+          ),
+        ],
+      ),
     );
   }
 }

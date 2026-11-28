@@ -346,8 +346,33 @@ class AppState extends ChangeNotifier {
 
   bool isUnread(String id) => !_seenMessages.contains(id);
 
-  int unreadMessages(List<AppNotification> items) =>
-      items.where((AppNotification n) => isUnread(n.id)).length;
+  int unreadMessages(List<AppNotification> items) => visibleMessages(items)
+      .where((AppNotification n) => isUnread(n.id))
+      .length;
+
+  /// Messages deleted on this phone. They stay on the server for others.
+  final Set<String> _hiddenMessages = <String>{};
+
+  List<AppNotification> visibleMessages(List<AppNotification> items) => items
+      .where((AppNotification n) => !_hiddenMessages.contains(n.id))
+      .toList();
+
+  void hideMessages(Iterable<String> ids) {
+    _hiddenMessages.addAll(ids);
+    _saveHidden();
+  }
+
+  /// Undo of [hideMessages].
+  void restoreMessages(Iterable<String> ids) {
+    _hiddenMessages.removeAll(ids);
+    _saveHidden();
+  }
+
+  void _saveHidden() {
+    unawaited(ContentRepository.instance
+        .saveSetting('hidden_messages', _hiddenMessages.join(',')));
+    notifyListeners();
+  }
 
   /// Called when the learner opens the messages.
   void markMessagesRead(List<AppNotification> items) {
@@ -416,6 +441,9 @@ class AppState extends ChangeNotifier {
     reminderMinutes =
         (int.tryParse(repo.setting('reminder_minutes') ?? '') ?? 18 * 60)
             .clamp(0, 24 * 60 - 1);
+    _hiddenMessages.addAll((repo.setting('hidden_messages') ?? '')
+        .split(',')
+        .where((String s) => s.isNotEmpty));
     _seenMessages.addAll((repo.setting('seen_messages') ?? '')
         .split(',')
         .where((String s) => s.isNotEmpty));

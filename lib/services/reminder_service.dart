@@ -31,6 +31,39 @@ class ReminderService {
   static bool _ready = false;
   static Future<void> _queue = Future<void>.value();
 
+  /// The two kinds of notification the learner sees in the phone's settings.
+  static const AndroidNotificationChannel _reminderChannel =
+      AndroidNotificationChannel(
+    'daily_reminder',
+    'Urwibutso rwa buri munsi',
+    description: 'Rukwibutsa intego yawe ya buri munsi',
+  );
+
+  /// High importance, so a message pops up at the top of the screen. The
+  /// manifest names this channel for push messages too.
+  static const AndroidNotificationChannel _messagesChannel =
+      AndroidNotificationChannel(
+    'messages',
+    'Ubutumwa bwa Genda Neza',
+    description: 'Amakuru mashya ya Genda Neza',
+    importance: Importance.high,
+  );
+
+  /// Android lists a kind of notification in Settings only once the app has
+  /// declared it, so both are declared when the app opens.
+  static Future<void> createChannels() async {
+    try {
+      await _init();
+      final AndroidFlutterLocalNotificationsPlugin? android =
+          _plugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      await android?.createNotificationChannel(_reminderChannel);
+      await android?.createNotificationChannel(_messagesChannel);
+    } catch (error) {
+      debugPrint('Notification channels not created: $error');
+    }
+  }
+
   static Future<void> _init() async {
     if (_ready) return;
     await _plugin.initialize(const InitializationSettings(

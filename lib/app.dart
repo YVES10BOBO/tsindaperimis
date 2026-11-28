@@ -9,6 +9,7 @@ import 'data/content_repository.dart';
 import 'screens/main_shell.dart';
 import 'screens/welcome_screen.dart';
 import 'services/push_service.dart';
+import 'services/reminder_service.dart';
 import 'state/app_state.dart';
 import 'widgets/pinch_text_size.dart';
 
@@ -31,6 +32,7 @@ class _AmategekoAppState extends State<AmategekoApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(ReminderService.createChannels());
     // Opening the app plans the next days' reminders.
     if (_state.reminderOn) _state.syncReminder();
     if (_state.pushOn) unawaited(PushService.start());

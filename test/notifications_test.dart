@@ -35,6 +35,20 @@ void main() {
         1);
   });
 
+  test('a deleted message is hidden, not counted, and can come back', () {
+    final AppState state = AppState();
+    const List<AppNotification> items = <AppNotification>[
+      AppNotification(id: 'x', title: 'A', body: ''),
+      AppNotification(id: 'y', title: 'B', body: ''),
+    ];
+    state.hideMessages(<String>['x']);
+    expect(state.visibleMessages(items).map((AppNotification n) => n.id),
+        <String>['y']);
+    expect(state.unreadMessages(items), 1);
+    state.restoreMessages(<String>['x']);
+    expect(state.visibleMessages(items).length, 2);
+  });
+
   testWidgets('the reminder turns on only when the phone allows it',
       (WidgetTester tester) async {
     final AppState state = AppState();
