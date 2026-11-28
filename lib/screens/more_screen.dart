@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/question_report.dart';
+import '../widgets/reminder_sheet.dart';
 import 'auth_screen.dart';
 import 'delete_account_screen.dart';
 import 'info_screens.dart';
@@ -231,7 +232,20 @@ class MoreScreen extends StatelessWidget {
                 _MenuTile(
                   icon: Icons.notifications_none,
                   title: 'Ubutumwa',
+                  trailingText: switch (state.unreadMessages(
+                      ContentRepository.instance.notifications)) {
+                    0 => null,
+                    final int n => '$n bishya',
+                  },
                   onTap: () => _push(context, NotificationsScreen()),
+                ),
+                _MenuTile(
+                  icon: Icons.alarm,
+                  title: 'Imenyesha',
+                  trailingText: state.reminderOn
+                      ? reminderLabel(state.reminderMinutes)
+                      : 'Rufunze',
+                  onTap: () => showReminderSheet(context),
                 ),
                 _MenuTile(
                   icon: AppColors.isDark
@@ -473,16 +487,32 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  /// Messages that were new when this screen showed them; they keep a dot
+  /// while it stays open.
+  final Set<String> _fresh = <String>{};
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markSeen());
     _refresh();
+  }
+
+  void _markSeen() {
+    if (!mounted) return;
+    final AppState state = AppScope.of(context);
+    final List<AppNotification> items =
+        ContentRepository.instance.notifications;
+    setState(() => _fresh.addAll(items
+        .map((AppNotification n) => n.id)
+        .where(state.isUnread)));
+    state.markMessagesRead(items);
   }
 
   // Shows the cached messages at once, then replaces them with the latest from Supabase.
   Future<void> _refresh() async {
     await ContentRepository.instance.refreshNotifications();
-    if (mounted) setState(() {});
+    _markSeen();
   }
 
   @override
@@ -491,6 +521,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ContentRepository.instance.notifications;
     return Scaffold(
       appBar: AppBar(title: Text('Ubutumwa')),
+      bottomNavigationBar: AppScope.of(context).pushOn
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: OutlinedButton.icon(
+                  onPressed: () => showReminderSheet(context),
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: const Text('Bimenyeshe kuri telefoni'),
+                ),
+              ),
+            ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: items.isEmpty
@@ -534,8 +576,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(n.title,
-                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(n.title,
+                              style: TextStyle(
+                                  fontWeight: _fresh.contains(n.id)
+                                      ? FontWeight.w900
+                                      : FontWeight.w700)),
+                        ),
+                        if (_fresh.contains(n.id))
+                          Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.only(left: 8),
+                            decoration: BoxDecoration(
+                                color: AppColors.error, shape: BoxShape.circle),
+                          ),
+                      ],
+                    ),
                     SizedBox(height: 2),
                     Text(n.body,
                         style: TextStyle(color: AppColors.muted, height: 1.4)),

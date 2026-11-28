@@ -64,6 +64,9 @@ class ContentRepository {
   List<Question> get allQuestions => _all;
   List<Question> get examQuestions => _all.where(isExamQuestion).toList();
   List<AppNotification> _notifications = const <AppNotification>[];
+
+  /// Changes whenever the messages do, so the bell can update itself.
+  final ValueNotifier<int> messagesVersion = ValueNotifier<int>(0);
   List<AppNotification> get notifications =>
       _notifications.where((n) => !n.isExpired).toList();
   List<Lesson> get allLessons => <Lesson>[
@@ -242,6 +245,7 @@ class ContentRepository {
           .where((n) => !n.isExpired)
           .toList();
       _notifications = items;
+      messagesVersion.value++;
       await _storeNotifications(items);
     } catch (error) {
       debugPrint('Notifications sync failed; using cached messages ($error).');

@@ -18,7 +18,7 @@ import '../widgets/common.dart';
 
 const String kContactEmail = 'yvesrutembeza@gmail.com';
 const String kCompanyName = 'Yves Rutembeza';
-const String kLastUpdated = '17/11/2026';
+const String kLastUpdated = '30/11/2026';
 
 class _DocSection {
   const _DocSection(this.title, this.body);
@@ -215,13 +215,13 @@ class PrivacyScreen extends StatelessWidget {
           '$kCompanyName yubaha ubuzima bwite bwawe. Iyi politiki isobanura amakuru dukusanya muri app "${AppInfo.name}", impamvu tuyakusanya, uko tuyarinda n\'uburenganzira ufite.',
       sections: <_DocSection>[
         _DocSection('Amakuru dukusanya',
-            'Amakuru utanga: amazina, email, nimero ya telefoni (si ngombwa), akarere n\'ubwoko bw\'uruhushya witegura.\n\nAmakuru y\'imyigire: amasomo warangije, ibisubizo by\'imyitozo n\'ibizamini, intego ya buri munsi, n\'ibyo wabitse.\n\nAmakuru ya tekiniki: ubwoko bwa telefoni, verisiyo ya app na raporo z\'amakosa, kugira ngo tunoze app.\n\nApp ni ubuntu ubu: ntidukusanya amakuru yo kwishyura.'),
+            'Amakuru utanga: amazina, email, nimero ya telefoni (si ngombwa), akarere n\'ubwoko bw\'uruhushya witegura.\n\nAmakuru y\'imyigire: amasomo warangije, ibisubizo by\'imyitozo n\'ibizamini, intego ya buri munsi, n\'ibyo wabitse.\n\nAmakuru ya tekiniki: ubwoko bwa telefoni, verisiyo ya app na raporo z\'amakosa, kugira ngo tunoze app.\n\nImenyesha: iyo ufunguye ubutumwa bwo kuri telefoni, serivisi ya Google (Firebase Cloud Messaging) iha telefoni yawe nimero iyiranga kugira ngo ubutumwa bukugereho. Iyo ubufunze, iyo nimero irasibwa. Urwibutso rwa buri munsi rukorwa na telefoni ubwayo.\n\nApp ni ubuntu ubu: ntidukusanya amakuru yo kwishyura.'),
         _DocSection('Impamvu tuyakusanya',
             'Kugufungurira konti no kuyirinda, kubika iterambere ryawe, kukwereka ibyo ugomba gusubiramo, kukoherereza imeri zo kwemeza konti no guhindura ijambobanga, no kunoza app.'),
         _DocSection('Aho amakuru abikwa',
             'Amakuru amwe abikwa kuri telefoni yawe, andi akabikwa kuri seriveri za Supabase, serivisi yo kubika amakuru ikoreshwa na app. Amakuru yoherezwa mu buryo bwizewe (HTTPS), kandi konti irindwa n\'ijambobanga ryawe.'),
         _DocSection('Abo dusangiza amakuru',
-            'Ntitugurisha amakuru yawe. Tuyasangiza gusa ababidufashamo mu kazi (nka Supabase ibika amakuru, na serivisi yohereza imeri), cyangwa inzego za Leta iyo amategeko abisaba.'),
+            'Ntitugurisha amakuru yawe. Tuyasangiza gusa ababidufashamo mu kazi (nka Supabase ibika amakuru, serivisi yohereza imeri, na Google Firebase yohereza ubutumwa kuri telefoni), cyangwa inzego za Leta iyo amategeko abisaba.'),
         _DocSection('Igihe tubika amakuru',
             'Tubika amakuru yawe kugeza usibye konti yawe. Iyo usibye konti, amakuru yawe arasibwa.'),
         _DocSection('Uburenganzira bwawe',

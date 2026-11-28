@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/daily_goal.dart';
+import '../widgets/messages_badge.dart';
 import 'auth_screen.dart';
 import 'category_screen.dart';
 import 'more_screen.dart';
@@ -52,7 +53,7 @@ class HomeScreen extends StatelessWidget {
                   MaterialPageRoute<void>(
                       builder: (_) => NotificationsScreen()),
                 ),
-                icon: Icon(Icons.notifications_none),
+                icon: MessagesBadge(child: Icon(Icons.notifications_none)),
               ),
             ],
           ),

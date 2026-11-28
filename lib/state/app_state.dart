@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/content_repository.dart';
 import '../data/models.dart';
+import '../services/reminder_service.dart';
 
 /// Imiterere ya app (umukoresha, iterambere, ibyo yabitse).
 class AppState extends ChangeNotifier {
@@ -306,7 +307,11 @@ class AppState extends ChangeNotifier {
     final String key = _dayKey(DateTime.now());
     final int count = (_dailyCounts[key] ?? 0) + 1;
     _dailyCounts[key] = count;
-    if (count >= dailyGoal && _metDays.add(key)) _goalJustReached = true;
+    if (count >= dailyGoal && _metDays.add(key)) {
+      _goalJustReached = true;
+      // Today's reminder is no longer needed.
+      if (reminderOn) syncReminder();
+    }
   }
 
   /// True once, right after the answer that completed today's goal.
@@ -322,6 +327,7 @@ class AppState extends ChangeNotifier {
     if (answeredToday >= goal) _metDays.add(_dayKey(DateTime.now()));
     unawaited(ContentRepository.instance.saveSetting('daily_goal', '$goal'));
     _saveDaily();
+    if (reminderOn) syncReminder();
     notifyListeners();
   }
 
@@ -333,6 +339,63 @@ class AppState extends ChangeNotifier {
     unawaited(ContentRepository.instance
         .saveSetting('answer_sound', answerSoundOn ? 'on' : 'off'));
     notifyListeners();
+  }
+
+  // ---------- Ubutumwa bwasomwe ----------
+  final Set<String> _seenMessages = <String>{};
+
+  bool isUnread(String id) => !_seenMessages.contains(id);
+
+  int unreadMessages(List<AppNotification> items) =>
+      items.where((AppNotification n) => isUnread(n.id)).length;
+
+  /// Called when the learner opens the messages.
+  void markMessagesRead(List<AppNotification> items) {
+    if (unreadMessages(items) == 0) return;
+    // Only the messages that still exist are remembered.
+    _seenMessages
+      ..clear()
+      ..addAll(items.map((AppNotification n) => n.id));
+    unawaited(ContentRepository.instance
+        .saveSetting('seen_messages', _seenMessages.join(',')));
+    notifyListeners();
+  }
+
+  // ---------- Ubutumwa bugera kuri telefoni ----------
+  bool pushOn = false;
+
+  /// Remembers the choice; the screen has already talked to Firebase.
+  void setPush(bool on) {
+    pushOn = on;
+    unawaited(ContentRepository.instance
+        .saveSetting('push_on', on ? 'on' : 'off'));
+    notifyListeners();
+  }
+
+  // ---------- Urwibutso rwa buri munsi ----------
+  bool reminderOn = false;
+
+  /// Minutes after midnight; 18:00 unless the learner chooses another time.
+  int reminderMinutes = 18 * 60;
+
+  void setReminder({bool? on, int? minutes}) {
+    reminderOn = on ?? reminderOn;
+    reminderMinutes = minutes ?? reminderMinutes;
+    final ContentRepository repo = ContentRepository.instance;
+    unawaited(repo.saveSetting('reminder_on', reminderOn ? 'on' : 'off'));
+    unawaited(repo.saveSetting('reminder_minutes', '$reminderMinutes'));
+    syncReminder();
+    notifyListeners();
+  }
+
+  /// Plans the reminders again (after a change, a met goal or opening the app).
+  void syncReminder() {
+    unawaited(ReminderService.sync(
+      on: reminderOn,
+      minutes: reminderMinutes,
+      doneToday: goalReachedToday,
+      goal: dailyGoal,
+    ));
   }
 
   /// Ingano y'inyandiko wahisemo; 1.0 ni isanzwe.
@@ -348,6 +411,14 @@ class AppState extends ChangeNotifier {
     final ContentRepository repo = ContentRepository.instance;
     textScale = (double.tryParse(repo.setting('text_scale') ?? '') ?? 1.0)
         .clamp(0.9, 1.3);
+    pushOn = repo.setting('push_on') == 'on';
+    reminderOn = repo.setting('reminder_on') == 'on';
+    reminderMinutes =
+        (int.tryParse(repo.setting('reminder_minutes') ?? '') ?? 18 * 60)
+            .clamp(0, 24 * 60 - 1);
+    _seenMessages.addAll((repo.setting('seen_messages') ?? '')
+        .split(',')
+        .where((String s) => s.isNotEmpty));
     answerSoundOn = repo.setting('answer_sound') != 'off';
     dailyGoal = int.tryParse(repo.setting('daily_goal') ?? '') ?? 10;
     for (final String part in (repo.setting('daily_counts') ?? '').split(';')) {

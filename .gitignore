@@ -51,3 +51,6 @@ app.*.map.json
 
 # Source books used to build the question bank (someone else's work: kept out of git)
 /questions_sources/
+
+# Firebase settings downloaded from the console (this repository is public).
+/android/app/google-services.json

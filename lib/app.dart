@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'core/app_colors.dart';
 import 'core/app_info.dart';
 import 'core/app_theme.dart';
+import 'data/content_repository.dart';
 import 'screens/main_shell.dart';
 import 'screens/welcome_screen.dart';
+import 'services/push_service.dart';
 import 'state/app_state.dart';
 import 'widgets/pinch_text_size.dart';
 
@@ -27,6 +31,17 @@ class _AmategekoAppState extends State<AmategekoApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Opening the app plans the next days' reminders.
+    if (_state.reminderOn) _state.syncReminder();
+    if (_state.pushOn) unawaited(PushService.start());
+  }
+
+  // Back in the app: look for new messages and plan the reminders again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(ContentRepository.instance.refreshNotifications());
+    if (_state.reminderOn) _state.syncReminder();
   }
 
   @override
